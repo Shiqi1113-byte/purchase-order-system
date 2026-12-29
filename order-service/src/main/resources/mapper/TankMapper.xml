@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- namespace 必须严格对应你的 Java 接口全路径 -->
+<mapper namespace="com.jlu.mapper.TankMapper">
+
+    <!--
+      核心数据合并规则：ResultMap
+      它的作用是接管 LEFT JOIN 查出来的扁平二维表，将其折叠成树形的 Java 对象
+    -->
+    <resultMap id="TankWithWeaponsMap" type="com.jlu.entity.TankVO">
+        <!-- 1. 映射主表（坦克）字段。注意：column 是 SQL 查出来的别名 -->
+        <id property="tankId" column="tank_id"/>
+        <result property="tankModel" column="tank_model"/>
+
+        <!-- 2. 映射集合（武器列表）。ofType 指定集合里面装的单体对象类型 -->
+        <collection property="weaponList" ofType="com.jlu.entity.Weapon">
+            <id property="id" column="weapon_id"/>
+            <result property="name" column="weapon_name"/>
+            <result property="damage" column="weapon_damage"/>
+            <result property="tankId" column="weapon_tank_id"/>
+        </collection>
+    </resultMap>
+
+    <!--
+      单次物理执行的 LEFT JOIN 语句
+      id 必须与 Java 接口中的方法名完全一致
+    -->
+    <select id="getTankWithWeaponsLeftJoin" resultMap="TankWithWeaponsMap">
+        SELECT
+            t.id AS tank_id,
+            t.model AS tank_model,
+            w.id AS weapon_id,
+            w.name AS weapon_name,
+            w.damage AS weapon_damage,
+            w.tank_id AS weapon_tank_id
+        FROM t_tank t
+                 LEFT JOIN t_weapon w ON t.id = w.tank_id
+        WHERE t.id = #{id}
+    </select>
+
+</mapper>

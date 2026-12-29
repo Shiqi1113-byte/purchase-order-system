@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tjm.mapper.UserMapper">
+
+    <resultMap id="getUserVO" type="com.tjm.entity.UserVO">
+        <id property="id" column="id"/>
+        <!-- 这里的 property 必须和 UserVO 里的变量名一模一样 -->
+        <result property="userName" column="user_name"/>
+        <result property="balance" column="balance"/>
+        <!--
+          ⚡ 伪列投递战术核心 ⚡
+          column="{子查询需要的变量名 = 主查询查出来的列名}"
+        -->
+        <collection property="orderList" ofType="com.tjm.entity.Order"
+                    select="getUserOrderById"
+                    column="{userId=id, minAmount=min_amount_pass}">
+        </collection>
+    </resultMap>
+
+    <select id="getUserOrderById" resultType="com.tjm.entity.Order">
+        SELECT id, user_id, total_amount, create_time
+        FROM t_order
+        <where>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="minAmount != null">
+                AND total_amount >= #{minAmount}
+            </if>
+        </where>
+        ORDER BY id ASC <!-- 补上 BY -->
+    </select>
+
+    <!-- 主查询 -->
+    <select id="getUserTotalOrderById" resultMap="getUserVO">
+        SELECT
+        id,
+        user_name,
+        balance,
+        <!-- ⚡ 神奇的伪列：强行把前端传进来的 minAmount 塞到查询结果集里，命名为 min_amount_pass，以便传给子查询 ⚡ -->
+        #{minAmount} AS min_amount_pass
+        FROM t_user
+        <where>
+            <!-- 主查询也要根据 userId 过滤，防止全表扫描！ -->
+            <if test="userId != null">
+                AND id = #{userId}
+            </if>
+        </where>
+        ORDER BY id ASC
+    </select>
+
+    <update id="updateUserInfo" parameterType="com.tjm.entity.User">
+        UPDATE t_user
+        <set>
+            <if test="userName!=null">
+                user_name = #{userName},
+            </if>
+            <if test="balance!=null">
+                balance = #{balance},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <resultMap id="getCategoryVO" type="com.tjm.entity.CategoryVO">
+        <id property="id" column="id"/>
+        <result property="categoryName" column="category_name"/>
+        <collection property="equipmentList" ofType="com.tjm.entity.Equipment"
+                    select="getEquipmentById"
+                    column="{categoryId=id,minStock=min_stock_pass}"/>
+    </resultMap>
+    <select id="selectCategoryWithEquipment" resultMap="getCategoryVO">
+        SELECT id,
+               category_name,
+               #{minStock} AS min_stock_pass
+        FROM t_category
+        <where>
+            <if test="categoryName!=null">
+                category_name like concat('%', #{categoryName}, '%')
+            </if>
+        </where>
+            ORDER BY id ASC
+    </select>
+    <select id="getEquipmentById" resultType="com.tjm.entity.Equipment">
+        SELECT
+        id,
+        category_id,
+        equipName,
+        stock
+        FROM t_equipment
+        <where>
+            <if test="categoryId!=null">
+                AND category_id = #{categoryId}
+            </if>
+            <if test="minStock!=null">
+                AND stock >= #{minStock}
+            </if>
+        </where>
+        ORDER BY id ASC
+
+    </select>
+
+
+</mapper>

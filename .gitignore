@@ -1,0 +1,10 @@
+target/
+out/
+.idea/
+*.iml
+.mvn/
+logs/
+*.log
+*.class
+.DS_Store
+.vscode/
